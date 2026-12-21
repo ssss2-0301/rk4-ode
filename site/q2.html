@@ -64,7 +64,7 @@ function bridgeStatus(id){
     el.innerHTML=BRIDGE_OK?'<span class="on">● 已連線到 Cygwin64：按「計算」會在你的電腦上執行 Fortran 程式（連結 Numerical Recipes），以下顯示 Fortran 的輸出</span>'
                           :'<span class="off">● 未連線到 Cygwin64：使用網頁版（JavaScript，與 Fortran 相同步驟）</span>';
   }).catch(function(){BRIDGE_OK=false;
-    el.innerHTML='<span class="off">● 未連線到 Cygwin64：使用網頁版（JavaScript，與 Fortran 相同步驟）。要用 Cygwin64 計算，請先在 Cygwin64 執行 <code>~/rk4/bridge/start.sh</code>，再重新整理此頁</span>';});
+    el.innerHTML='<span class="off">● 未連線到 Cygwin64：使用網頁版（JavaScript，與 Fortran 相同步驟）。要用 Cygwin64 計算，請先在 Cygwin64 執行 <code>~/rk4/bridge/start.sh</code>，再重新整理此頁（或在同一台電腦用瀏覽器開 http://127.0.0.1:8770/ ）</span>';});
 }
 function bridgeRun(path,input){
   return fetch(BRIDGE+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:input}).then(function(r){return r.text();});
@@ -187,18 +187,20 @@ bridgeStatus("q2st");
 <h2>★ 網頁怎麼用 Cygwin64 + Numerical Recipes 計算</h2>
 <ol>
 <li>在 Cygwin64 執行 <code>~/rk4/bridge/start.sh</code>：它先用課程提供的 Numerical Recipes（<code>N_Recipe/rkdumb.f、rk4.f</code>）編譯 Fortran 程式，再編譯並啟動橋接程式 <code>bridge</code>（C 語言，用 Cygwin64 的 gcc 編譯）。</li>
-<li>bridge 只在自己的電腦上（127.0.0.1:8770）等待網頁連線。網頁上方顯示「● 已連線到 Cygwin64」就代表接上了。</li>
+<li>bridge 只在自己的電腦上（127.0.0.1:8770）等待網頁連線。在同一台電腦用瀏覽器開 <code>http://127.0.0.1:8770/</code>（bridge 提供的頁面，內容和這裡相同），計算器上方顯示「● 已連線到 Cygwin64」就代表接上了。</li>
 <li>在上面的計算器輸入數字、按「計算」：網頁把數字送給 bridge，bridge 把它們當成鍵盤輸入交給 <code>./rk_ode</code> 執行，再把 Fortran 的輸出原封不動傳回網頁顯示。</li>
 <li>如果 bridge 沒有啟動（例如在別台電腦打開此網頁），計算器會改用網頁版（JavaScript）依相同步驟計算，並標示「計算來源：網頁版」。兩者結果完全相同。</li>
 </ol>
 <p>Cygwin64 執行 start.sh：用 NR 編譯、啟動 bridge，並收到網頁送來的計算要求：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_running.png">
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_running_nr.png">
 <p>bridge.c 第 1–45 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_code_1.png">
 <p>bridge.c 第 46–90 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_code_2.png">
-<p>bridge.c 第 91–114 行與 start.sh：</p>
+<p>bridge.c 第 91–136 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_code_3.png">
+<p>start.sh（用 NR 編譯並啟動 bridge）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_code_4.png">
 
 <h2>一、作法與過程</h2>
 <ol>

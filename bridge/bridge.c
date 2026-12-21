@@ -59,6 +59,23 @@ static char *run(const char *dir, const char *prog, const char *input)
     return out;
 }
 
+/* 傳送網頁檔案 */
+static void serve_page(int fd, const char *path)
+{
+    static char buf[300000];
+    char head[256];
+    FILE *f = fopen(path, "rb");
+    size_t n;
+    if (!f) { reply(fd, "404 Not Found", "page not found"); return; }
+    n = fread(buf, 1, sizeof buf, f);
+    fclose(f);
+    int h = snprintf(head, sizeof head,
+                     "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+                     "Content-Length: %zu\r\nConnection: close\r\n\r\n", n);
+    write(fd, head, h);
+    write(fd, buf, n);
+}
+
 int main(void)
 {
     int s = socket(AF_INET, SOCK_STREAM, 0), on = 1;
@@ -71,7 +88,7 @@ int main(void)
         perror("bridge");
         return 1;
     }
-    printf("Bridge ready: http://127.0.0.1:%d  (Ctrl+C to stop)\n", PORT);
+    printf("Bridge ready. Open http://127.0.0.1:%d/ in a browser  (Ctrl+C to stop)\n", PORT);
     fflush(stdout);
 
     for (;;) {
@@ -97,6 +114,11 @@ int main(void)
             reply(c, "204 No Content", "");
         } else if (strncmp(req, "GET /ping", 9) == 0) {
             reply(c, "200 OK", "Cygwin64 bridge OK");
+        } else if (strncmp(req, "GET / ", 6) == 0 || strncmp(req, "GET /q1.html", 12) == 0 ||
+                   strncmp(req, "GET /q2.html", 12) == 0) {
+            /* 直接提供網頁 (與 Google 網站上的內容相同)，在本機開啟就能和 Cygwin64 互動 */
+            serve_page(c, req[5] == '/' || req[5] == ' ' ? "../site/index.html"
+                          : req[6] == '1' ? "../site/q1.html" : "../site/q2.html");
         } else if (strncmp(req, "POST /q1", 8) == 0 || strncmp(req, "POST /q2", 8) == 0) {
             int q1 = req[7] == '1';
             if (!safe_input(body) || strlen(body) > 4000) {
