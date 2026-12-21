@@ -1,0 +1,61 @@
+<style>
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;color:#222;margin:0;padding:8px}
+h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:28px}
+table{border-collapse:collapse;margin:8px 0;font-size:14px}
+th,td{border:1px solid #ccc;padding:4px 8px;text-align:center}
+th{background:#e8f0fe}
+pre{background:#f5f5f5;padding:10px;overflow-x:auto;font-size:13px}
+img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
+</style>
+<h1>第 1 題：Fortran 使用 gaussj 求 4x4 矩陣的反矩陣並驗算</h1>
+<p>主程式以 Fortran 77 撰寫，直接呼叫課程提供的 Numerical Recipes 副程式 gaussj.f：<code>call gaussj(a, n, np, b, m, mp)</code>，於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。題目從鍵盤或檔案讀入，每次都可以帶新的矩陣進去算（n ≤ 10）。<br>
+編譯：<code>gfortran -fdefault-real-8 -std=legacy -o gaussj_main gaussj_main.f ../N_Recipe/gaussj.f</code><br>
+程式碼：<a href="https://github.com/ssss2-0301/rk4-ode/tree/main/q1" target="_blank">https://github.com/ssss2-0301/rk4-ode/tree/main/q1</a></p>
+
+<h2>一、方法：Gauss-Jordan 消去法（全主元）</h2>
+<p>把 [A | I] 做列運算化成 [I | A⁻¹]。每一步：</p>
+<ol>
+<li>在還沒當過主元的列與行中，找絕對值最大的元素當主元（全主元，數值較穩定）。</li>
+<li>用列交換把主元換到對角線，記下交換的列號 indxr、行號 indxc。</li>
+<li>主元列除以主元，使主元變成 1。</li>
+<li>用主元列把同一行其他列的元素消成 0。</li>
+<li>全部做完後，依相反順序做行交換，還原成正確的 A⁻¹。</li>
+</ol>
+
+<h2>二、題目（自訂 4x4 矩陣）</h2>
+<pre>A = |  4  -2   1   3 |
+    |  3   6  -4   2 |
+    |  2   1   8  -5 |
+    |  1  -3   2   7 |</pre>
+<p>det(A) = 1654 ≠ 0，所以 A 可逆。</p>
+
+<h2>三、結果：A⁻¹</h2>
+<pre> 0.25151149   0.02781137   0.00967352  -0.10882709
+-0.16082225   0.14087062   0.07073761   0.07920193
+-0.09189843   0.00906892   0.11185006   0.11668682
+-0.07859734   0.05380895  -0.00302297   0.15900846</pre>
+<p>精確分數形式（另用符號運算求得，與上面數值一致）：</p>
+<pre>A⁻¹ = (1/1654) × |  416    46    16  -180 |
+                 | -266   233   117   131 |
+                 | -152    15   185   193 |
+                 | -130    89    -5   263 |</pre>
+
+<h2>四、驗算</h2>
+<table>
+<tr><th>驗算</th><th>內容</th><th>最大誤差</th></tr>
+<tr><td>1</td><td>A · A⁻¹ = I</td><td>2.220×10⁻¹⁶</td></tr>
+<tr><td>2</td><td>A⁻¹ · A = I</td><td>2.220×10⁻¹⁶</td></tr>
+<tr><td>3</td><td>對 A⁻¹ 再做 gaussj，(A⁻¹)⁻¹ = A</td><td>1.776×10⁻¹⁵</td></tr>
+<tr><td>4</td><td>設 x = (1,2,3,4)，b = Ax = (15,11,8,29)，用 gaussj 解 Ax = b 得回 x</td><td>4.441×10⁻¹⁶</td></tr>
+</table>
+<p>誤差都在雙精度浮點數的捨入誤差等級 (≈10⁻¹⁶)，驗算成立。</p>
+
+<h2>五、Cygwin64 截圖</h2>
+<p>程式碼第 1–43 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_1.png">
+<p>程式碼第 44–86 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_2.png">
+<p>程式碼第 87–127 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_3.png">
+<p>編譯、題目輸入檔與執行結果：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_run.png">

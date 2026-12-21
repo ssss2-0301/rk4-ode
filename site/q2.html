@@ -1,0 +1,66 @@
+<style>
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;color:#222;padding:8px;max-width:900px;margin:0 auto}
+h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:28px}
+table{border-collapse:collapse;margin:8px 0;font-size:14px}
+th,td{border:1px solid #ccc;padding:4px 8px;text-align:center}
+th{background:#e8f0fe}
+pre{background:#f5f5f5;padding:10px;overflow-x:auto;font-size:13px}
+img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
+</style>
+<h1>第 2 題：Fortran 使用 Runge-Kutta 法解二階、三階、四階常微分方程並驗算</h1>
+<p>主程式以 Fortran 77 撰寫，依照課程範例的寫法，呼叫課程提供的 Numerical Recipes 副程式 rkdumb.f（內部呼叫 rk4.f）：<code>call rkdumb(vstart, nvar, x1, x2, nstep, my_derivs)</code>，結果放在 <code>COMMON /path/ xx, y</code>，由使用者提供 my_derivs。於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。題目從鍵盤或檔案讀入，每次都可以帶新的題目進去算。<br>
+編譯：<code>gfortran -fdefault-real-8 -std=legacy -o rk_ode rk_ode.f ../N_Recipe/rkdumb.f ../N_Recipe/rk4.f</code><br>
+程式碼：<a href="https://github.com/ssss2-0301/rk4-ode/tree/main/q2" target="_blank">https://github.com/ssss2-0301/rk4-ode/tree/main/q2</a></p>
+
+<h2>一、方法</h2>
+<p>可輸入的題目形式（n = 2、3、4 階常係數線性 ODE）：</p>
+<pre>y^(n) + c(n-1) y^(n-1) + ... + c(1) y' + c(0) y = f(x)
+f(x) = p0 + p1 x + p2 x^2 + q e^(r x) + s sin(w x) + t cos(w x)</pre>
+<p>令 y₁ = y, y₂ = y′, …, yₙ = y⁽ⁿ⁻¹⁾，化成一階聯立方程（my_derivs），交給 rkdumb 以固定步長 h = (x2 − x1)/nstep 呼叫 rk4 推進：</p>
+<pre>k1 = f(x, y)
+k2 = f(x + h/2, y + h k1/2)
+k3 = f(x + h/2, y + h k2/2)
+k4 = f(x + h,   y + h k3)
+y(x+h) = y + h/6 (k1 + 2k2 + 2k3 + k4)</pre>
+
+<h2>二、自行產生的題目</h2>
+<p>先決定解析解，再反推方程式與初始條件：</p>
+<table>
+<tr><th>階數</th><th>題目</th><th>解析解</th></tr>
+<tr><td>二階</td><td>y″ + 3y′ + 2y = 6eˣ<br>y(0)=3, y′(0)=0</td><td>y = 3e⁻ˣ − e⁻²ˣ + eˣ</td></tr>
+<tr><td>三階</td><td>y‴ + 4y′ = 8x<br>y(0)=1, y′(0)=2, y″(0)=−2</td><td>y = cos2x + sin2x + x²</td></tr>
+<tr><td>四階</td><td>y⁽⁴⁾ + 5y″ + 4y = 4x² + 10<br>y(0)=1, y′(0)=2, y″(0)=1, y‴(0)=−8</td><td>y = cos x + sin2x + x²</td></tr>
+</table>
+<p>解析解代回驗證：</p>
+<ul>
+<li>二階：y″ + 3y′ + 2y 中，e⁻ˣ 係數 3 − 9 + 6 = 0，e⁻²ˣ 係數 −4 + 6 − 2 = 0，eˣ 係數 1 + 3 + 2 = 6 ✓；y(0)=3，y′(0)=0 ✓</li>
+<li>三階：y‴ + 4y′ = (8sin2x − 8cos2x) + (−8sin2x + 8cos2x + 8x) = 8x ✓；y(0)=1，y′(0)=2，y″(0)=−2 ✓</li>
+<li>四階：y⁽⁴⁾ + 5y″ + 4y 中，cos x 係數 1 − 5 + 4 = 0，sin2x 係數 16 − 20 + 4 = 0，其餘 4x² + 10 ✓；初始條件 ✓</li>
+</ul>
+
+<h2>三、結果與驗算（h = 0.1，區間 [0, 2]）</h2>
+<table>
+<tr><th>階數</th><th>RK4 與解析解<br>最大誤差</th><th>步長減半<br>誤差比值</th><th>收斂階數 p</th><th>Richardson<br>誤差估計</th></tr>
+<tr><td>二階</td><td>3.567×10⁻⁵</td><td>16.745</td><td>4.07</td><td>3.578×10⁻⁵</td></tr>
+<tr><td>三階</td><td>5.076×10⁻⁵</td><td>16.453</td><td>4.04</td><td>5.085×10⁻⁵</td></tr>
+<tr><td>四階</td><td>4.954×10⁻⁵</td><td>16.374</td><td>4.03</td><td>4.964×10⁻⁵</td></tr>
+</table>
+<ol>
+<li><b>與解析解比對</b>：三題的最大誤差都在 10⁻⁵ 等級。</li>
+<li><b>步長減半</b>（沒有解析解的題目也能用）：用 h、h/2、h/4 各算一次，max|y_h − y_h/2| ÷ max|y_h/2 − y_h/4| ≈ 16 = 2⁴，證實 RK4 為四階方法。</li>
+<li><b>Richardson 誤差估計</b> ≈ 實際誤差，兩種驗算一致。</li>
+</ol>
+
+<h2>四、Cygwin64 截圖</h2>
+<p>程式碼第 1–48 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_1.png">
+<p>程式碼第 49–96 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_2.png">
+<p>程式碼第 97–144 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_3.png">
+<p>二階題（含編譯）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_run_order2.png">
+<p>三階題：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_run_order3.png">
+<p>四階題：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_run_order4.png">
