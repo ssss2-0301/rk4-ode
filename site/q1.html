@@ -1,19 +1,36 @@
 <style>
 body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;color:#222;padding:8px;max-width:900px;margin:0 auto}
-h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:28px}
+h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:32px}
+h3{margin-top:22px}
 table{border-collapse:collapse;margin:8px 0;font-size:14px}
 th,td{border:1px solid #ccc;padding:4px 8px;text-align:center}
 th{background:#e8f0fe}
 pre{background:#f5f5f5;padding:10px;overflow-x:auto;font-size:13px}
+code{background:#f1f3f4;padding:1px 4px;border-radius:3px;font-size:13px}
 img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
+.nr{color:#d32f2f;font-weight:bold}
+.box{border:2px solid #d32f2f;border-radius:6px;padding:8px 14px;background:#fff5f5}
 </style>
 <h1>第 1 題：Fortran 使用 gaussj 求 4x4 矩陣的反矩陣並驗算</h1>
-<p>主程式以 Fortran 77 撰寫，直接呼叫課程提供的 Numerical Recipes 副程式 gaussj.f：<code>call gaussj(a, n, np, b, m, mp)</code>，於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。題目從鍵盤或檔案讀入，每次都可以帶新的矩陣進去算（n ≤ 10）。<br>
-編譯：<code>gfortran -fdefault-real-8 -std=legacy -o gaussj_main gaussj_main.f ../N_Recipe/gaussj.f</code><br>
-程式碼：<a href="https://github.com/ssss2-0301/rk4-ode/tree/main/q1" target="_blank">https://github.com/ssss2-0301/rk4-ode/tree/main/q1</a></p>
+<p>主程式以 Fortran 77 撰寫，呼叫課程提供的 Numerical Recipes 副程式 <code>gaussj.f</code>，在 Cygwin64（GNU Fortran 14.4.0）編譯執行。題目由鍵盤輸入，每次都可以代入不同的矩陣（n ≤ 10）。</p>
 
-<h2>一、方法：Gauss-Jordan 消去法（全主元）</h2>
-<p>把 [A | I] 做列運算化成 [I | A⁻¹]。每一步：</p>
+<h2>一、作法與過程</h2>
+<ol>
+<li><b>準備 Numerical Recipes 副程式</b>：把課程提供的 <code>N_Recipe.tar.gz</code> 解壓縮，得到 <code>N_Recipe/</code> 目錄，其中 <code>gaussj.f</code> 就是 Gauss-Jordan 消去法求反矩陣的副程式，原檔不做任何修改。</li>
+<li><b>撰寫主程式 gaussj_main.f</b>：
+  <ul>
+  <li>從鍵盤讀入矩陣大小 n 與 n 列數值，存進陣列 <code>a(NP,NP)</code>（NP = 10 為宣告的最大維度）。</li>
+  <li>把 a 複製到 ainv，呼叫 <span class="nr">call gaussj(ainv,n,NP,b,1,MP)</span>。gaussj 會把 ainv 就地換成 A⁻¹。</li>
+  <li>做四種驗算（見第四節），其中驗算 3、4 也是呼叫 <span class="nr">gaussj</span>。</li>
+  </ul></li>
+<li><b>編譯</b>：主程式與 NR 的 gaussj.f 一起編譯連結：
+<pre>gfortran -fdefault-real-8 -std=legacy -o gaussj_main gaussj_main.f ../N_Recipe/gaussj.f</pre>
+<code>-fdefault-real-8</code> 讓所有 REAL（包含 NR 副程式）以雙精度計算，程式碼不用改；<code>-std=legacy</code> 允許 NR 裡的 <code>pause</code> 敘述。</li>
+<li><b>執行</b>：輸入 <code>./gaussj_main</code>，依提示輸入 n 與矩陣，程式印出 A⁻¹ 與驗算結果。</li>
+</ol>
+
+<h3>gaussj 的演算法（全主元 Gauss-Jordan 消去法）</h3>
+<p>把 [A | I] 做列運算化成 [I | A⁻¹]，每一步：</p>
 <ol>
 <li>在還沒當過主元的列與行中，找絕對值最大的元素當主元（全主元，數值較穩定）。</li>
 <li>用列交換把主元換到對角線，記下交換的列號 indxr、行號 indxc。</li>
@@ -22,14 +39,36 @@ img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
 <li>全部做完後，依相反順序做行交換，還原成正確的 A⁻¹。</li>
 </ol>
 
-<h2>二、題目（自訂 4x4 矩陣）</h2>
+<h2>二、哪裡用到 Numerical Recipes</h2>
+<div class="box">
+<p>下面的程式碼截圖中，<span class="nr">紅框</span>就是使用 Numerical Recipes 的地方：</p>
+<table>
+<tr><th>位置</th><th>內容</th><th>說明</th></tr>
+<tr><td>編譯指令</td><td><code>../N_Recipe/gaussj.f</code></td><td>連結課程提供的 NR 副程式</td></tr>
+<tr><td>第 2–3 行</td><td>註解中的編譯指令</td><td>說明要連結 NR 的 gaussj.f</td></tr>
+<tr><td>第 32 行</td><td><code>call gaussj(ainv,n,NP,b,1,MP)</code></td><td>求 A⁻¹</td></tr>
+<tr><td>第 54 行</td><td><code>call gaussj(aa,n,NP,b,1,MP)</code></td><td>驗算 3：對 A⁻¹ 再求一次反矩陣</td></tr>
+<tr><td>第 80 行</td><td><code>call gaussj(aa,n,NP,b,1,MP)</code></td><td>驗算 4：解 Ax = b</td></tr>
+</table>
+</div>
+
+<h2>三、完整程式碼（Cygwin64 截圖）</h2>
+<p>編譯：課程提供的 NR 副程式 gaussj.f 與連結指令</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_compile_nr.png">
+<p>gaussj_main.f 第 1–43 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_1_nr.png">
+<p>gaussj_main.f 第 44–86 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_2_nr.png">
+<p>gaussj_main.f 第 87–127 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_3_nr.png">
+
+<h2>四、題目、結果與驗算</h2>
+<p>自訂 4x4 矩陣：</p>
 <pre>A = |  4  -2   1   3 |
     |  3   6  -4   2 |
     |  2   1   8  -5 |
-    |  1  -3   2   7 |</pre>
-<p>det(A) = 1654 ≠ 0，所以 A 可逆。</p>
-
-<h2>三、結果：A⁻¹</h2>
+    |  1  -3   2   7 |      det(A) = 1654 ≠ 0，A 可逆</pre>
+<p>gaussj 求得的 A⁻¹：</p>
 <pre> 0.25151149   0.02781137   0.00967352  -0.10882709
 -0.16082225   0.14087062   0.07073761   0.07920193
 -0.09189843   0.00906892   0.11185006   0.11668682
@@ -39,8 +78,6 @@ img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
                  | -266   233   117   131 |
                  | -152    15   185   193 |
                  | -130    89    -5   263 |</pre>
-
-<h2>四、驗算</h2>
 <table>
 <tr><th>驗算</th><th>內容</th><th>最大誤差</th></tr>
 <tr><td>1</td><td>A · A⁻¹ = I</td><td>2.220×10⁻¹⁶</td></tr>
@@ -50,11 +87,11 @@ img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
 </table>
 <p>誤差都在雙精度浮點數的捨入誤差等級 (≈10⁻¹⁶)，驗算成立。</p>
 
-<h2>五、用不同的矩陣代入（Cygwin64 執行畫面）</h2>
-<p>程式執行後會依序問「矩陣大小 n」與「矩陣的每一列」，輸入的數值會出現在每個提示下面。截圖中用 feed.sh 逐行送出輸入值（效果和用鍵盤打一樣）；自己用時直接執行 <code>./gaussj_main</code> 打字輸入即可。</p>
+<h2>五、代入不同的矩陣（Cygwin64 執行畫面）</h2>
+<p>程式執行後依序問「矩陣大小 n」與「矩陣的每一列」，輸入的數值出現在每個提示下面。截圖中以 feed.sh 逐行送出輸入值（效果和用鍵盤打一樣）。</p>
 <table>
 <tr><th>範例</th><th>輸入的矩陣</th><th>gaussj 求得的 A⁻¹</th><th>驗算最大誤差</th></tr>
-<tr><td>1</td><td>本題 4x4 矩陣</td><td>見第三節</td><td>≤ 1.8×10⁻¹⁵</td></tr>
+<tr><td>1</td><td>本題 4x4 矩陣</td><td>見第四節</td><td>≤ 1.8×10⁻¹⁵</td></tr>
 <tr><td>2</td><td>4x4 三對角<br>[[2,1,0,0],[1,2,1,0],[0,1,2,1],[0,0,1,2]]</td><td>(1/5)·[[4,−3,2,−1],[−3,6,−4,2],<br>[2,−4,6,−3],[−1,2,−3,4]]</td><td>≤ 4.4×10⁻¹⁶</td></tr>
 <tr><td>3</td><td>3x3<br>[[1,2,3],[0,1,4],[5,6,0]]</td><td>[[−24,18,5],[20,−15,−4],[−5,4,1]]</td><td>≤ 4.3×10⁻¹⁴</td></tr>
 </table>
@@ -65,13 +102,3 @@ img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_input2.png">
 <p>範例 3（3x3 矩陣）：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_input3.png">
-
-<h2>六、程式碼與編譯（Cygwin64 截圖）</h2>
-<p>編譯：連結課程提供的 N_Recipe/gaussj.f</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_compile.png">
-<p>程式碼第 1–43 行：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_1.png">
-<p>程式碼第 44–86 行：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_2.png">
-<p>程式碼第 87–127 行：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_3.png">

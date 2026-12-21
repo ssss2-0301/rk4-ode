@@ -1,30 +1,83 @@
 <style>
 body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;color:#222;padding:8px;max-width:900px;margin:0 auto}
-h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:28px}
+h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:32px}
+h3{margin-top:22px}
 table{border-collapse:collapse;margin:8px 0;font-size:14px}
 th,td{border:1px solid #ccc;padding:4px 8px;text-align:center}
 th{background:#e8f0fe}
 pre{background:#f5f5f5;padding:10px;overflow-x:auto;font-size:13px}
+code{background:#f1f3f4;padding:1px 4px;border-radius:3px;font-size:13px}
 img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
+.nr{color:#d32f2f;font-weight:bold}
+.box{border:2px solid #d32f2f;border-radius:6px;padding:8px 14px;background:#fff5f5}
 </style>
 <h1>第 2 題：Fortran 使用 Runge-Kutta 法解二階、三階、四階常微分方程並驗算</h1>
-<p>主程式以 Fortran 77 撰寫，依照課程範例的寫法，呼叫課程提供的 Numerical Recipes 副程式 rkdumb.f（內部呼叫 rk4.f）：<code>call rkdumb(vstart, nvar, x1, x2, nstep, my_derivs)</code>，結果放在 <code>COMMON /path/ xx, y</code>，由使用者提供 my_derivs。於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。題目從鍵盤或檔案讀入，每次都可以帶新的題目進去算。<br>
-編譯：<code>gfortran -fdefault-real-8 -std=legacy -o rk_ode rk_ode.f ../N_Recipe/rkdumb.f ../N_Recipe/rk4.f</code><br>
-程式碼：<a href="https://github.com/ssss2-0301/rk4-ode/tree/main/q2" target="_blank">https://github.com/ssss2-0301/rk4-ode/tree/main/q2</a></p>
+<p>主程式以 Fortran 77 撰寫，依照課程範例的寫法，呼叫課程提供的 Numerical Recipes 副程式 <code>rkdumb.f</code>（內部呼叫 <code>rk4.f</code>），在 Cygwin64（GNU Fortran 14.4.0）編譯執行。題目由鍵盤輸入，每次都可以代入不同的方程式、初始值、區間與步數。</p>
 
-<h2>一、方法</h2>
-<p>可輸入的題目形式（n = 2、3、4 階常係數線性 ODE）：</p>
+<h2>一、作法與過程</h2>
+<ol>
+<li><b>準備 Numerical Recipes 副程式</b>：把課程提供的 <code>N_Recipe.tar.gz</code> 解壓縮，使用其中的 <code>rkdumb.f</code> 與 <code>rk4.f</code>，原檔不做任何修改。
+  <ul>
+  <li><code>rk4</code>：已知 x 處的 y 與 dy/dx，用四階 Runge-Kutta 推進一步到 x + h。</li>
+  <li><code>rkdumb</code>：從 x1 到 x2 分成 nstep 等份，每一步呼叫 derivs 與 rk4，結果存在 <code>COMMON /path/ xx, y</code>。</li>
+  </ul></li>
+<li><b>把 n 階 ODE 化成一階聯立方程</b>：可輸入的題目形式為
 <pre>y^(n) + c(n-1) y^(n-1) + ... + c(1) y' + c(0) y = f(x)
 f(x) = p0 + p1 x + p2 x^2 + q e^(r x) + s sin(w x) + t cos(w x)</pre>
-<p>令 y₁ = y, y₂ = y′, …, yₙ = y⁽ⁿ⁻¹⁾，化成一階聯立方程（my_derivs），交給 rkdumb 以固定步長 h = (x2 − x1)/nstep 呼叫 rk4 推進：</p>
+令 v(1) = y, v(2) = y′, …, v(n) = y⁽ⁿ⁻¹⁾，則 v(k)′ = v(k+1)，v(n)′ = f(x) − Σ c(k) v(k+1)。這就是使用者要提供給 NR 的 <span class="nr">derivs</span> 副程式（本程式叫 <code>my_derivs</code>）。</li>
+<li><b>撰寫主程式 rk_ode.f</b>：
+  <ul>
+  <li>宣告與 rkdumb 相同的 <span class="nr">COMMON /path/ xx, y</span>（NMAX = 50、NSTPMX = 200），才能取回計算結果。</li>
+  <li>從鍵盤讀入階數、係數、f(x) 參數、初始值、x1 x2、步數，題目參數放在 <code>COMMON /odepar/</code> 給 my_derivs 使用。</li>
+  <li>呼叫 <span class="nr">call rkdumb(vstart,nord,x1,x2,nstep,my_derivs)</span> 求解並列表。</li>
+  <li>驗算：再以 2×nstep、4×nstep 呼叫 <span class="nr">rkdumb</span>（步長 h/2、h/4），比較誤差比值；若有解析解也一併比對。</li>
+  </ul></li>
+<li><b>編譯</b>：主程式與 NR 的 rkdumb.f、rk4.f 一起編譯連結：
+<pre>gfortran -fdefault-real-8 -std=legacy -o rk_ode rk_ode.f ../N_Recipe/rkdumb.f ../N_Recipe/rk4.f</pre>
+<code>-fdefault-real-8</code> 讓所有 REAL（包含 NR 副程式）以雙精度計算，程式碼不用改；<code>-std=legacy</code> 允許 NR 裡的 <code>pause</code> 敘述。</li>
+<li><b>執行</b>：輸入 <code>./rk_ode</code>，依提示輸入題目，程式印出數值解與驗算結果。</li>
+</ol>
+
+<h3>RK4 公式（rk4 每一步的計算）</h3>
 <pre>k1 = f(x, y)
 k2 = f(x + h/2, y + h k1/2)
 k3 = f(x + h/2, y + h k2/2)
 k4 = f(x + h,   y + h k3)
 y(x+h) = y + h/6 (k1 + 2k2 + 2k3 + k4)</pre>
 
-<h2>二、自行產生的題目</h2>
-<p>先決定解析解，再反推方程式與初始條件：</p>
+<h3>驗算方法</h3>
+<ol>
+<li><b>與解析解比對</b>：自行產生的題目先決定解析解，再反推方程式與初始條件。</li>
+<li><b>步長減半</b>（沒有解析解也能用）：用 h、h/2、h/4 各算一次，max|y_h − y_h/2| ÷ max|y_h/2 − y_h/4| 應約為 2⁴ = 16，證實 RK4 為四階方法。</li>
+<li><b>Richardson 誤差估計</b>：(16/15)·max|y_h − y_h/2| ≈ 實際誤差。</li>
+</ol>
+
+<h2>二、哪裡用到 Numerical Recipes</h2>
+<div class="box">
+<p>下面的程式碼截圖中，<span class="nr">紅框</span>就是使用 Numerical Recipes 的地方：</p>
+<table>
+<tr><th>位置</th><th>內容</th><th>說明</th></tr>
+<tr><td>編譯指令</td><td><code>../N_Recipe/rkdumb.f ../N_Recipe/rk4.f</code></td><td>連結課程提供的 NR 副程式</td></tr>
+<tr><td>第 3–4 行</td><td>註解中的編譯指令</td><td>說明要連結 NR 的 rkdumb.f、rk4.f</td></tr>
+<tr><td>第 13–15 行</td><td><code>NMAX=50, NSTPMX=200</code>、<code>common /path/ xx,y</code></td><td>與 rkdumb 相同的陣列大小與 COMMON，用來取回結果</td></tr>
+<tr><td>第 19 行</td><td><code>external my_derivs</code></td><td>把 derivs 當參數傳給 NR</td></tr>
+<tr><td>第 55 行</td><td><code>call rkdumb(vstart,nord,x1,x2,nstep,my_derivs)</code></td><td>求解，步長 h</td></tr>
+<tr><td>第 85、89 行</td><td><code>call rkdumb(...,2*nstep,...)</code>、<code>(...,4*nstep,...)</code></td><td>驗算，步長 h/2、h/4</td></tr>
+<tr><td>第 112–126 行</td><td><code>subroutine my_derivs(x,v,dv)</code></td><td>交給 NR rk4 呼叫的 derivs 副程式</td></tr>
+</table>
+</div>
+
+<h2>三、完整程式碼（Cygwin64 截圖）</h2>
+<p>編譯：課程提供的 NR 副程式 rkdumb.f、rk4.f 與連結指令</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_compile_nr.png">
+<p>rk_ode.f 第 1–48 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_1_nr.png">
+<p>rk_ode.f 第 49–96 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_2_nr.png">
+<p>rk_ode.f 第 97–144 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_3_nr.png">
+
+<h2>四、自行產生的題目與驗算</h2>
 <table>
 <tr><th>階數</th><th>題目</th><th>解析解</th></tr>
 <tr><td>二階</td><td>y″ + 3y′ + 2y = 6eˣ<br>y(0)=3, y′(0)=0</td><td>y = 3e⁻ˣ − e⁻²ˣ + eˣ</td></tr>
@@ -37,22 +90,15 @@ y(x+h) = y + h/6 (k1 + 2k2 + 2k3 + k4)</pre>
 <li>三階：y‴ + 4y′ = (8sin2x − 8cos2x) + (−8sin2x + 8cos2x + 8x) = 8x ✓；y(0)=1，y′(0)=2，y″(0)=−2 ✓</li>
 <li>四階：y⁽⁴⁾ + 5y″ + 4y 中，cos x 係數 1 − 5 + 4 = 0，sin2x 係數 16 − 20 + 4 = 0，其餘 4x² + 10 ✓；初始條件 ✓</li>
 </ul>
-
-<h2>三、結果與驗算（h = 0.1，區間 [0, 2]）</h2>
 <table>
 <tr><th>階數</th><th>RK4 與解析解<br>最大誤差</th><th>步長減半<br>誤差比值</th><th>收斂階數 p</th><th>Richardson<br>誤差估計</th></tr>
 <tr><td>二階</td><td>3.567×10⁻⁵</td><td>16.745</td><td>4.07</td><td>3.578×10⁻⁵</td></tr>
 <tr><td>三階</td><td>5.076×10⁻⁵</td><td>16.453</td><td>4.04</td><td>5.085×10⁻⁵</td></tr>
 <tr><td>四階</td><td>4.954×10⁻⁵</td><td>16.374</td><td>4.03</td><td>4.964×10⁻⁵</td></tr>
 </table>
-<ol>
-<li><b>與解析解比對</b>：三題的最大誤差都在 10⁻⁵ 等級。</li>
-<li><b>步長減半</b>（沒有解析解的題目也能用）：用 h、h/2、h/4 各算一次，max|y_h − y_h/2| ÷ max|y_h/2 − y_h/4| ≈ 16 = 2⁴，證實 RK4 為四階方法。</li>
-<li><b>Richardson 誤差估計</b> ≈ 實際誤差，兩種驗算一致。</li>
-</ol>
 
-<h2>四、用不同的題目代入（Cygwin64 執行畫面）</h2>
-<p>程式執行後會依序問：階數 n、係數 c(0)…c(n−1)、f(x) 的 p0 p1 p2、q r、s w t、初始值、x 的起點與終點、步數、解析解代號。輸入的數值會出現在每個提示下面。截圖中用 feed.sh 逐行送出輸入值（效果和用鍵盤打一樣）；自己用時直接執行 <code>./rk_ode</code> 打字輸入即可。</p>
+<h2>五、代入不同的題目（Cygwin64 執行畫面）</h2>
+<p>程式執行後依序問：階數 n、係數 c(0)…c(n−1)、f(x) 的 p0 p1 p2、q r、s w t、初始值、x 的起點與終點、步數、解析解代號。輸入的數值出現在每個提示下面。截圖中以 feed.sh 逐行送出輸入值（效果和用鍵盤打一樣）。</p>
 <table>
 <tr><th>範例</th><th>題目</th><th>區間、步長</th><th>驗算</th></tr>
 <tr><td>1</td><td>y″ + 3y′ + 2y = 6eˣ<br>y(0)=3, y′(0)=0</td><td>[0,2], h=0.1</td><td>與解析解誤差 3.57×10⁻⁵，比值 16.7</td></tr>
@@ -75,13 +121,3 @@ y(x+h) = y + h/6 (k1 + 2k2 + 2k3 + k4)</pre>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input5.png">
 <p>範例 6（新，四階）：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input6.png">
-
-<h2>五、程式碼與編譯（Cygwin64 截圖）</h2>
-<p>編譯：連結課程提供的 N_Recipe/rkdumb.f、N_Recipe/rk4.f</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_compile.png">
-<p>程式碼第 1–48 行：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_1.png">
-<p>程式碼第 49–96 行：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_2.png">
-<p>程式碼第 97–144 行：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_3.png">
