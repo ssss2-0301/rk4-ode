@@ -1,11 +1,13 @@
 # 第 1 題：Fortran 使用 gaussj 求 4x4 矩陣的反矩陣並驗算
 
-程式以 Fortran 90 撰寫，`gaussj` 採 Numerical Recipes 的呼叫方式 `call gaussj(a, n, np, b, m, mp)`，於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。
+主程式以 Fortran 77 撰寫，直接呼叫課程提供的 Numerical Recipes 副程式 `gaussj.f`：`call gaussj(a, n, np, b, m, mp)`，於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。
 題目從鍵盤或檔案讀入，每次都可以帶新的矩陣進去算（n ≤ 10）。
+
+> Numerical Recipes 原始碼有版權，不放在本 repo；編譯時連結課程提供的 `N_Recipe/gaussj.f`。
 
 | 檔案 | 說明 |
 |---|---|
-| [gaussj_inverse.f90](gaussj_inverse.f90) | Fortran 程式碼 |
+| [gaussj_main.f](gaussj_main.f) | 主程式（讀題目、呼叫 gaussj、驗算） |
 | [matrix.txt](matrix.txt) | 題目輸入檔（第一行 n，接著 n 列矩陣） |
 | [result.txt](result.txt) | Cygwin64 執行結果 |
 
@@ -61,15 +63,15 @@ A⁻¹ = (1/1654) × |  416    46    16  -180 |
 
 ## 五、Cygwin64 截圖
 
-程式碼第 1–63 行：
+程式碼第 1–43 行：
 
 ![](q1_code_1.png)
 
-程式碼第 64–126 行：
+程式碼第 44–86 行：
 
 ![](q1_code_2.png)
 
-程式碼第 127–152 行：
+程式碼第 87–127 行：
 
 ![](q1_code_3.png)
 
@@ -80,8 +82,9 @@ A⁻¹ = (1/1654) × |  416    46    16  -180 |
 ## 六、執行方式 (Cygwin64)
 
 ```bash
-gfortran -O2 -Wall -o gaussj_inverse gaussj_inverse.f90
-./gaussj_inverse < matrix.txt
+gfortran -fdefault-real-8 -std=legacy -o gaussj_main gaussj_main.f ../N_Recipe/gaussj.f
+./gaussj_main < matrix.txt
 ```
 
-換題目時，改 `matrix.txt` 或直接執行 `./gaussj_inverse` 從鍵盤輸入。
+換題目時，改 `matrix.txt` 或直接執行 `./gaussj_main` 從鍵盤輸入。
+`-fdefault-real-8` 讓所有 REAL（含 NR 副程式）以雙精度計算，程式碼不用改；`-std=legacy` 允許 NR 裡的 `pause` 敘述。

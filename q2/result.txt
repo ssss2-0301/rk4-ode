@@ -1,11 +1,17 @@
-==========================================================
-ODE order n = 2
-c(0..n-1)   =     2.000    3.000
-p0 p1 p2    =     0.000    0.000    0.000
-q r         =     6.000    1.000
-s w t       =     0.000    0.000    0.000
-initial     =     3.000    0.000
-x0 xend h   =     0.000    2.000    0.100
+===== ./rk_ode < ode2.txt =====
+ Order n of the ODE (2, 3 or 4) :
+ Coefficients c(0) ... c(n-1) :
+ f(x) = p0 + p1 x + p2 x^2 + q e^(rx) + s sin(wx) + t cos(wx)
+ Give p0 p1 p2 :
+ Give q r :
+ Give s w t :
+ Give the initial value y1(x1) :
+ Give the initial value y2(x1) :
+ Type in initial and final values of x :
+ How many steps ? (<= 49, step halving needs 4x)
+ Exact solution id (0 = none, 1-3 = samples) :
+ RK routine has completed.
+ ODE order n = 2    h =  0.1000
      x             RK4 y           exact y   abs error
   0.00      3.0000000000      3.0000000000   0.000E+00
   0.20      3.0072682139      3.0072749714   6.757E-06
@@ -18,20 +24,27 @@ x0 xend h   =     0.000    2.000    0.100
   1.60      5.5179348973      5.5179597744   2.488E-05
   1.80      6.5181907558      6.5182204066   2.965E-05
   2.00      7.7767106353      7.7767463098   3.567E-05
------ Check: step halving (max difference on the grid) -----
-  h =  0.10000 vs  0.05000 : max|diff| =  3.354E-05
-  h =  0.05000 vs  0.02500 : max|diff| =  2.003E-06
+ ----- Check: step halving -----
+  max|y_h   - y_h/2| =  3.354E-05
+  max|y_h/2 - y_h/4| =  2.003E-06
   ratio =   16.745   order p = log2(ratio) =   4.07
-  estimated error of y_h (Richardson) =  3.578E-05
------ Check: max |RK4 - exact| on the grid =  3.567E-05
-==========================================================
-ODE order n = 3
-c(0..n-1)   =     0.000    4.000    0.000
-p0 p1 p2    =     0.000    8.000    0.000
-q r         =     0.000    0.000
-s w t       =     0.000    0.000    0.000
-initial     =     1.000    2.000   -2.000
-x0 xend h   =     0.000    2.000    0.100
+  estimated error of y_h =  3.578E-05
+ ----- Check: max|RK4 - exact| =  3.567E-05
+===== ./rk_ode < ode3.txt =====
+ Order n of the ODE (2, 3 or 4) :
+ Coefficients c(0) ... c(n-1) :
+ f(x) = p0 + p1 x + p2 x^2 + q e^(rx) + s sin(wx) + t cos(wx)
+ Give p0 p1 p2 :
+ Give q r :
+ Give s w t :
+ Give the initial value y1(x1) :
+ Give the initial value y2(x1) :
+ Give the initial value y3(x1) :
+ Type in initial and final values of x :
+ How many steps ? (<= 49, step halving needs 4x)
+ Exact solution id (0 = none, 1-3 = samples) :
+ RK routine has completed.
+ ODE order n = 3    h =  0.1000
      x             RK4 y           exact y   abs error
   0.00      1.0000000000      1.0000000000   0.000E+00
   0.20      1.3504753822      1.3504793363   3.954E-06
@@ -44,20 +57,28 @@ x0 xend h   =     0.000    2.000    0.100
   1.60      1.5033780898      1.5033310808   4.701E-05
   1.80      1.9007532951      1.9007211404   3.215E-05
   2.00      2.5895609370      2.5895538838   7.053E-06
------ Check: step halving (max difference on the grid) -----
-  h =  0.10000 vs  0.05000 : max|diff| =  4.768E-05
-  h =  0.05000 vs  0.02500 : max|diff| =  2.898E-06
+ ----- Check: step halving -----
+  max|y_h   - y_h/2| =  4.768E-05
+  max|y_h/2 - y_h/4| =  2.898E-06
   ratio =   16.453   order p = log2(ratio) =   4.04
-  estimated error of y_h (Richardson) =  5.085E-05
------ Check: max |RK4 - exact| on the grid =  5.076E-05
-==========================================================
-ODE order n = 4
-c(0..n-1)   =     4.000    0.000    5.000    0.000
-p0 p1 p2    =    10.000    0.000    4.000
-q r         =     0.000    0.000
-s w t       =     0.000    0.000    0.000
-initial     =     1.000    2.000    1.000   -8.000
-x0 xend h   =     0.000    2.000    0.100
+  estimated error of y_h =  5.085E-05
+ ----- Check: max|RK4 - exact| =  5.076E-05
+===== ./rk_ode < ode4.txt =====
+ Order n of the ODE (2, 3 or 4) :
+ Coefficients c(0) ... c(n-1) :
+ f(x) = p0 + p1 x + p2 x^2 + q e^(rx) + s sin(wx) + t cos(wx)
+ Give p0 p1 p2 :
+ Give q r :
+ Give s w t :
+ Give the initial value y1(x1) :
+ Give the initial value y2(x1) :
+ Give the initial value y3(x1) :
+ Give the initial value y4(x1) :
+ Type in initial and final values of x :
+ How many steps ? (<= 49, step halving needs 4x)
+ Exact solution id (0 = none, 1-3 = samples) :
+ RK routine has completed.
+ ODE order n = 4    h =  0.1000
      x             RK4 y           exact y   abs error
   0.00      1.0000000000      1.0000000000   0.000E+00
   0.20      1.4094798354      1.4094849201   5.085E-06
@@ -70,9 +91,9 @@ x0 xend h   =     0.000    2.000    0.100
   1.60      2.4724728962      2.4724263343   4.656E-05
   1.80      2.5703270031      2.5702774620   4.954E-05
   2.00      2.8270942788      2.8270506681   4.361E-05
------ Check: step halving (max difference on the grid) -----
-  h =  0.10000 vs  0.05000 : max|diff| =  4.653E-05
-  h =  0.05000 vs  0.02500 : max|diff| =  2.842E-06
+ ----- Check: step halving -----
+  max|y_h   - y_h/2| =  4.653E-05
+  max|y_h/2 - y_h/4| =  2.842E-06
   ratio =   16.374   order p = log2(ratio) =   4.03
-  estimated error of y_h (Richardson) =  4.964E-05
------ Check: max |RK4 - exact| on the grid =  4.954E-05
+  estimated error of y_h =  4.964E-05
+ ----- Check: max|RK4 - exact| =  4.954E-05

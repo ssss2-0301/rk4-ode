@@ -1,11 +1,13 @@
 # 第 2 題：Fortran 使用 Runge-Kutta 法解二階、三階、四階常微分方程並驗算
 
-程式以 Fortran 90 撰寫，`rk4` 採 Numerical Recipes 的呼叫方式 `call rk4(y, dydx, n, x, h, yout, derivs)`，於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。
+主程式以 Fortran 77 撰寫，依照課程範例的寫法，呼叫課程提供的 Numerical Recipes 副程式 `rkdumb.f`（內部呼叫 `rk4.f`）：`call rkdumb(vstart, nvar, x1, x2, nstep, my_derivs)`，結果放在 `COMMON /path/ xx, y`，由使用者提供 `my_derivs`。於 Cygwin64 (GNU Fortran 14.4.0) 編譯執行。
 題目從鍵盤或檔案讀入，每次都可以帶新的題目進去算。
+
+> Numerical Recipes 原始碼有版權，不放在本 repo；編譯時連結課程提供的 `N_Recipe/rkdumb.f`、`N_Recipe/rk4.f`。
 
 | 檔案 | 說明 |
 |---|---|
-| [rk4_ode.f90](rk4_ode.f90) | Fortran 程式碼 |
+| [rk_ode.f](rk_ode.f) | 主程式、`my_derivs`、解析解 |
 | [ode2.txt](ode2.txt)、[ode3.txt](ode3.txt)、[ode4.txt](ode4.txt) | 二、三、四階題目輸入檔 |
 | [result.txt](result.txt) | Cygwin64 執行結果 |
 
@@ -18,7 +20,7 @@ y^(n) + c(n-1) y^(n-1) + ... + c(1) y' + c(0) y = f(x)
 f(x) = p0 + p1 x + p2 x^2 + q e^(r x) + s sin(w x) + t cos(w x)
 ```
 
-令 y₁ = y, y₂ = y′, …, yₙ = y⁽ⁿ⁻¹⁾，化成一階聯立方程（`derivs`），再用 RK4 推進：
+令 y₁ = y, y₂ = y′, …, yₙ = y⁽ⁿ⁻¹⁾，化成一階聯立方程（`my_derivs`），交給 `rkdumb` 以固定步長 h = (x2 − x1)/nstep 呼叫 `rk4` 推進：
 
 ```
 k1 = f(x, y)
@@ -58,15 +60,15 @@ y(x+h) = y + h/6 (k1 + 2k2 + 2k3 + k4)
 
 ## 四、Cygwin64 截圖
 
-程式碼第 1–63 行：
+程式碼第 1–48 行：
 
 ![](q2_code_1.png)
 
-程式碼第 64–126 行：
+程式碼第 49–96 行：
 
 ![](q2_code_2.png)
 
-程式碼第 127–188 行：
+程式碼第 97–144 行：
 
 ![](q2_code_3.png)
 
@@ -85,8 +87,10 @@ y(x+h) = y + h/6 (k1 + 2k2 + 2k3 + k4)
 ## 五、執行方式 (Cygwin64)
 
 ```bash
-gfortran -O2 -Wall -o rk4_ode rk4_ode.f90
-./rk4_ode < ode2.txt
+gfortran -fdefault-real-8 -std=legacy -o rk_ode rk_ode.f ../N_Recipe/rkdumb.f ../N_Recipe/rk4.f
+./rk_ode < ode2.txt
 ```
 
-換題目時，改輸入檔或直接執行 `./rk4_ode` 從鍵盤輸入；沒有解析解時，exact solution id 填 0，程式會用步長減半驗算。
+換題目時，改輸入檔或直接執行 `./rk_ode` 從鍵盤輸入；沒有解析解時，exact solution id 填 0，程式會用步長減半驗算。
+rkdumb 最多存 200 個點，步長減半要算到 4×nstep，所以 nstep ≤ 49。
+`-fdefault-real-8` 讓所有 REAL（含 NR 副程式）以雙精度計算，程式碼不用改；`-std=legacy` 允許 NR 裡的 `pause` 敘述。

@@ -3,6 +3,9 @@
 0 8 0        p0 p1 p2
 0 0          q r
 0 0 0        s w t
-1 2 -2       y(0) y'(0) y''(0)
-0 2 0.1      x0 xend h
+1            y(x1)
+2            y'(x1)
+-2           y''(x1)
+0 2          x1 x2
+20           nstep (h = 0.1)
 2            exact solution id
