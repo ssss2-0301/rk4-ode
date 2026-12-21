@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <style>
 body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;color:#222;padding:8px;max-width:900px;margin:0 auto}
 h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:32px}
@@ -10,9 +11,194 @@ code{background:#f1f3f4;padding:1px 4px;border-radius:3px;font-size:13px}
 img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
 .nr{color:#d32f2f;font-weight:bold}
 .box{border:2px solid #d32f2f;border-radius:6px;padding:8px 14px;background:#fff5f5}
+.calc{border:2px solid #1a73e8;border-radius:8px;padding:10px 16px;background:#f4f8ff}
+.calc textarea,.calc input{font-family:Consolas,monospace;font-size:14px;padding:4px;border:1px solid #9ab;border-radius:4px}
+.calc textarea{width:100%;max-width:420px}
+.calc input{width:70px}
+.calc button{padding:4px 10px;margin:2px;border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:4px;cursor:pointer}
+.calc button.go{background:#1a73e8;color:#fff;font-size:15px;padding:6px 22px;margin-top:8px}
+.calc .grid td{border:none;text-align:left;padding:3px 6px}
+.calc .note{font-size:13px;color:#555}
+.calc .err{color:#d32f2f;font-weight:bold}
+.calc .status{margin:4px 0 8px;font-size:14px}
+.calc .on{color:#188038;font-weight:bold}
+.calc .off{color:#777}
+.calc .src{font-size:13px;color:#188038;font-weight:bold;margin:8px 0 0}
+.calc .srcjs{font-size:13px;color:#777;font-weight:bold;margin:8px 0 0}
+
 </style>
 <h1>第 2 題：Fortran 使用 Runge-Kutta 法解二階、三階、四階常微分方程並驗算</h1>
 <p>主程式以 Fortran 77 撰寫，依照課程範例的寫法，呼叫課程提供的 Numerical Recipes 副程式 <code>rkdumb.f</code>（內部呼叫 <code>rk4.f</code>），在 Cygwin64（GNU Fortran 14.4.0）編譯執行。題目由鍵盤輸入，每次都可以代入不同的方程式、初始值、區間與步數。</p>
+
+<h2>★ 線上互動計算：自己輸入 ODE</h2>
+<div class="calc">
+<div class="status" id="q2st">● 檢查 Cygwin64 連線中…</div>
+<p>題目形式：y<sup>(n)</sup> + c(n−1) y<sup>(n−1)</sup> + … + c(1) y′ + c(0) y = f(x)，
+f(x) = p0 + p1 x + p2 x² + q e<sup>r x</sup> + s sin(w x) + t cos(w x)。輸入數字後按「計算」，會用 rkdumb（每步呼叫 rk4）的相同步驟求解並驗算。</p>
+<p>範例：<button onclick="q2load(0)">1 二階</button><button onclick="q2load(1)">2 三階</button><button onclick="q2load(2)">3 四階</button><button onclick="q2load(3)">4 二階(新)</button><button onclick="q2load(4)">5 三階(新)</button><button onclick="q2load(5)">6 四階(新)</button></p>
+<table class="grid">
+<tr><td>階數 n</td><td><select id="q2n" onchange="q2build()"><option>2</option><option>3</option><option>4</option></select></td></tr>
+<tr><td>係數 c(0) … c(n−1)</td><td id="q2c"></td></tr>
+<tr><td>p0, p1, p2</td><td><input id="p0" value="0"> <input id="p1" value="0"> <input id="p2" value="0"></td></tr>
+<tr><td>q, r（q e<sup>r x</sup>）</td><td><input id="qq" value="0"> <input id="rr" value="0"></td></tr>
+<tr><td>s, w, t（s sin wx + t cos wx）</td><td><input id="ss" value="0"> <input id="ww" value="0"> <input id="tt" value="0"></td></tr>
+<tr><td>初始值 y(x1), y′(x1), …</td><td id="q2y"></td></tr>
+<tr><td>x1, x2</td><td><input id="x1" value="0"> <input id="x2" value="2"></td></tr>
+<tr><td>步數 nstep</td><td><input id="nst" value="20"></td></tr>
+<tr><td>解析解 y(x)（可留空）</td><td><input id="ex" style="width:300px" placeholder="例如 exp(2*x) 或 sin(x)+x^2"></td></tr>
+</table>
+<button class="go" onclick="q2run()">計算</button>
+<div id="q2eq"></div>
+<canvas id="q2plot" width="640" height="240" style="max-width:100%;border:1px solid #ccc;background:#fff;margin:6px 0"></canvas>
+<div id="q2out"></div>
+<p class="note">說明：網頁只能執行 JavaScript，這個計算器用 JavaScript 依照 Numerical Recipes rkdumb、rk4 相同的步驟實作，結果與 Fortran 程式一致；正式作答為下方的 Fortran 程式。解析解欄可用 sin cos tan exp log sqrt abs、x^2 等寫法。</p>
+</div>
+<script>
+/* ===== 網頁 <-> Cygwin64 橋接 ===== */
+var BRIDGE="http://127.0.0.1:8770", BRIDGE_OK=false;
+function bridgeStatus(id){
+  var el=document.getElementById(id);
+  var ctl=new AbortController(); setTimeout(function(){ctl.abort();},1500);
+  fetch(BRIDGE+"/ping",{signal:ctl.signal}).then(function(r){return r.text();}).then(function(t){
+    BRIDGE_OK=/OK/.test(t);
+    el.innerHTML=BRIDGE_OK?'<span class="on">● 已連線到 Cygwin64：按「計算」會在你的電腦上執行 Fortran 程式（連結 Numerical Recipes），以下顯示 Fortran 的輸出</span>'
+                          :'<span class="off">● 未連線到 Cygwin64：使用網頁版（JavaScript，與 Fortran 相同步驟）</span>';
+  }).catch(function(){BRIDGE_OK=false;
+    el.innerHTML='<span class="off">● 未連線到 Cygwin64：使用網頁版（JavaScript，與 Fortran 相同步驟）。要用 Cygwin64 計算，請先在 Cygwin64 執行 <code>~/rk4/bridge/start.sh</code>，再重新整理此頁</span>';});
+}
+function bridgeRun(path,input){
+  return fetch(BRIDGE+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:input}).then(function(r){return r.text();});
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+var Q2EX=[
+ {n:2,c:[2,3],p:[0,0,0],q:[6,1],s:[0,0,0],y:[3,0],x:[0,2],ns:20,ex:"3*exp(-x)-exp(-2*x)+exp(x)"},
+ {n:3,c:[0,4,0],p:[0,8,0],q:[0,0],s:[0,0,0],y:[1,2,-2],x:[0,2],ns:20,ex:"cos(2*x)+sin(2*x)+x^2"},
+ {n:4,c:[4,0,5,0],p:[10,0,4],q:[0,0],s:[0,0,0],y:[1,2,1,-8],x:[0,2],ns:20,ex:"cos(x)+sin(2*x)+x^2"},
+ {n:2,c:[5,2],p:[0,0,0],q:[0,0],s:[0,1,10],y:[1,0],x:[0,3],ns:30,ex:""},
+ {n:3,c:[1,3,3],p:[0,0,0],q:[27,2],s:[0,0,0],y:[1,2,4],x:[0,1],ns:20,ex:"exp(2*x)"},
+ {n:4,c:[4,0,0,0],p:[0,0,0],q:[0,0],s:[5,1,0],y:[0,1,0,-1],x:[0,3],ns:30,ex:"sin(x)"}];
+function $(id){return document.getElementById(id);}
+var DN=["y","y′","y″","y‴","y⁽⁴⁾"];
+function q2build(cv,yv){
+  var n=+$('q2n').value,hc="",hy="";
+  for(var k=0;k<n;k++){
+    hc+='c('+k+') <input id="c'+k+'" value="'+(cv?cv[k]:0)+'"> ';
+    hy+=DN[k]+' <input id="y'+k+'" value="'+(yv?yv[k]:0)+'"> ';
+  }
+  $('q2c').innerHTML=hc; $('q2y').innerHTML=hy;
+}
+function q2load(i){var e=Q2EX[i];$('q2n').value=e.n;q2build(e.c,e.y);
+  $('p0').value=e.p[0];$('p1').value=e.p[1];$('p2').value=e.p[2];$('qq').value=e.q[0];$('rr').value=e.q[1];
+  $('ss').value=e.s[0];$('ww').value=e.s[1];$('tt').value=e.s[2];$('x1').value=e.x[0];$('x2').value=e.x[1];
+  $('nst').value=e.ns;$('ex').value=e.ex;q2run();}
+/* 使用者提供的 derivs：v[0]=y, v[1]=y', ..., dv[n-1] = f(x) - sum c(k) v[k] */
+var P;
+function derivs(x,v,dv){var n=P.n;for(var k=0;k<n-1;k++)dv[k]=v[k+1];
+  var f=P.p0+P.p1*x+P.p2*x*x+P.q*Math.exp(P.r*x)+P.s*Math.sin(P.w*x)+P.t*Math.cos(P.w*x);
+  for(k=0;k<n;k++)f-=P.c[k]*v[k];dv[n-1]=f;}
+/* rk4：已知 x 的 y、dydx，推進一步到 x+h（與 NR rk4 相同步驟） */
+function rk4(y,dydx,n,x,h,yout,derivs){
+  var hh=h*0.5,h6=h/6,xh=x+hh,yt=[],dyt=[],dym=[],i;
+  for(i=0;i<n;i++)yt[i]=y[i]+hh*dydx[i];
+  derivs(xh,yt,dyt);
+  for(i=0;i<n;i++)yt[i]=y[i]+hh*dyt[i];
+  derivs(xh,yt,dym);
+  for(i=0;i<n;i++){yt[i]=y[i]+h*dym[i];dym[i]=dyt[i]+dym[i];}
+  derivs(x+h,yt,dyt);
+  for(i=0;i<n;i++)yout[i]=y[i]+h6*(dydx[i]+dyt[i]+2*dym[i]);
+}
+/* rkdumb：從 x1 到 x2 分 nstep 步，回傳 xx 與 y（與 NR rkdumb 相同步驟） */
+function rkdumb(vstart,nvar,x1,x2,nstep,derivs){
+  var v=vstart.slice(),dv=[],xx=[x1],y=[v[0]],x=x1,h=(x2-x1)/nstep;
+  for(var k=0;k<nstep;k++){derivs(x,v,dv);rk4(v,dv,nvar,x,h,v,derivs);x=x+h;xx.push(x);y.push(v[0]);}
+  return {xx:xx,y:y};
+}
+function num(id,name){var t=$(id).value.trim(),v=Number(t);if(t===""||isNaN(v))throw "「"+name+"」請輸入數字";return v;}
+function kx(v){return v==1?"x":(v==-1?"−x":v+"x");}
+function term(c,s){if(c==0)return "";var a=Math.abs(c),sg=c<0?" − ":" + ";return sg+(a==1&&s?"":a)+s;}
+function q2run(){
+  var out=$('q2out'),eq=$('q2eq');
+  try{
+    var n=+$('q2n').value,c=[],y0=[],k;
+    for(k=0;k<n;k++){c.push(num('c'+k,'c('+k+')'));y0.push(num('y'+k,'初始值 '+DN[k]));}
+    P={n:n,c:c,p0:num('p0','p0'),p1:num('p1','p1'),p2:num('p2','p2'),q:num('qq','q'),r:num('rr','r'),s:num('ss','s'),w:num('ww','w'),t:num('tt','t')};
+    var x1=num('x1','x1'),x2=num('x2','x2'),ns=Math.round(num('nst','步數'));
+    if(ns<1||ns>2500)throw "步數請在 1 到 2500 之間";
+    if(x2==x1)throw "x1 與 x2 不能相同";
+    var exs=$('ex').value.trim(),exf=null;
+    if(exs){var js=exs.replace(/\^/g,"**");exf=new Function("x","with(Math){return ("+js+");}");
+      if(isNaN(exf(x1)))throw "解析解的寫法無法計算";}
+    var lhs=DN[n];
+    for(k=n-1;k>=0;k--)lhs+=term(c[k],DN[k]);
+    var rhs=(term(P.p0,"")+term(P.p1,"x")+term(P.p2,"x²")+term(P.q,"e^("+kx(P.r)+")")+term(P.s,"sin("+kx(P.w)+")")+term(P.t,"cos("+kx(P.w)+")")).replace(/^ \+ /,"").replace(/^ − /,"−")||"0";
+    eq.innerHTML="<p><b>求解：</b>"+lhs+" = "+rhs+"；初始值 "+y0.map(function(v,i){return DN[i]+"("+x1+") = "+v;}).join("，")+"；區間 ["+x1+", "+x2+"]，h = "+((x2-x1)/ns)+"</p>";
+    var r1=rkdumb(y0,n,x1,x2,ns,derivs),r2=rkdumb(y0,n,x1,x2,2*ns,derivs),r4=rkdumb(y0,n,x1,x2,4*ns,derivs);
+    var d1=0,d2=0,err=0,every=Math.max(1,Math.floor(ns/10)),s="";
+    s+=exf?"     x             RK4 y           exact y   abs error\n":"     x             RK4 y\n";
+    for(k=0;k<=ns;k++){
+      d1=Math.max(d1,Math.abs(r1.y[k]-r2.y[2*k]));d2=Math.max(d2,Math.abs(r2.y[2*k]-r4.y[4*k]));
+      var xv=r1.xx[k],ev=exf?exf(xv):0; if(exf)err=Math.max(err,Math.abs(r1.y[k]-ev));
+      if(k%every==0)s+=("      "+xv.toFixed(2)).slice(-6)+("                  "+r1.y[k].toFixed(10)).slice(-18)+
+        (exf?("                  "+ev.toFixed(10)).slice(-18)+("            "+Math.abs(r1.y[k]-ev).toExponential(3)).slice(-12):"")+"\n";
+    }
+    s+="----- Check: step halving -----\n  max|y_h   - y_h/2| = "+d1.toExponential(3)+"\n  max|y_h/2 - y_h/4| = "+d2.toExponential(3)+
+       "\n  ratio = "+(d1/d2).toFixed(3)+"   order p = log2(ratio) = "+(Math.log(d1/d2)/Math.LN2).toFixed(2)+
+       "\n  estimated error of y_h = "+(d1*16/15).toExponential(3);
+    if(exf)s+="\n----- Check: max|RK4 - exact| = "+err.toExponential(3);
+    q2plot(r4.xx,r4.y,exf);
+    if(BRIDGE_OK){
+      if(ns>49) throw "Cygwin64 的 rkdumb 最多存 200 點，步長減半需要 4×nstep，所以 nstep 請 ≤ 49";
+      var exid=0; for(k=0;k<3;k++) if(exs.replace(/\s/g,"")==Q2EX[k].ex) exid=k+1;
+      var inp=[n,c.join(" "),[P.p0,P.p1,P.p2].join(" "),P.q+" "+P.r,[P.s,P.w,P.t].join(" ")].concat(y0,[x1+" "+x2,ns,exid]).join("\n");
+      out.innerHTML='<p class="src">計算中（Cygwin64）…</p>';
+      var extra=(exf&&!exid)?"\n（解析解不是程式內建的範例，網頁另外比對：max|RK4 - exact| = "+err.toExponential(3)+"）":"";
+      bridgeRun("/q2",inp).then(function(t){
+        out.innerHTML='<p class="src">送給 Cygwin64 Fortran 程式的輸入（和在鍵盤上打的一樣）：</p><pre>'+esc(inp)+'</pre><p class="src">計算來源：Cygwin64 執行 ./rk_ode（Fortran，連結 N_Recipe/rkdumb.f、rk4.f）的輸出</p><pre>'+esc(t)+esc(extra)+'</pre>';
+      }).catch(function(e){out.innerHTML='<p class="err">Cygwin64 連線失敗：'+e+'</p>';});
+    } else {
+      out.innerHTML='<p class="srcjs">計算來源：網頁版（JavaScript）</p><pre>'+s+'</pre>';
+    }
+  }catch(e){out.innerHTML='<p class="err">錯誤：'+e+'</p>';eq.innerHTML="";}
+}
+function q2plot(xs,ys,exf){
+  var cv=$('q2plot'),g=cv.getContext('2d'),W=cv.width,H=cv.height,L=50,R=10,T=10,B=28,i;
+  g.clearRect(0,0,W,H);
+  var xmin=xs[0],xmax=xs[xs.length-1],ymin=Math.min.apply(null,ys),ymax=Math.max.apply(null,ys);
+  if(xmin>xmax){var tmp=xmin;xmin=xmax;xmax=tmp;}
+  if(ymax-ymin<1e-12){ymax+=1;ymin-=1;} var pad=(ymax-ymin)*0.08;ymin-=pad;ymax+=pad;
+  function X(x){return L+(x-xmin)/(xmax-xmin)*(W-L-R);} function Y(y){return T+(ymax-y)/(ymax-ymin)*(H-T-B);}
+  g.strokeStyle="#999";g.lineWidth=1;g.strokeRect(L,T,W-L-R,H-T-B);
+  g.fillStyle="#333";g.font="12px sans-serif";
+  for(i=0;i<=4;i++){var yv=ymin+(ymax-ymin)*i/4,xv=xmin+(xmax-xmin)*i/4;
+    g.fillText(yv.toPrecision(3),2,Y(yv)+4);g.fillText(xv.toPrecision(3),X(xv)-10,H-8);}
+  if(exf){g.strokeStyle="#e53935";g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();
+    for(i=0;i<=200;i++){var x=xmin+(xmax-xmin)*i/200,v=exf(x);if(i==0)g.moveTo(X(x),Y(v));else g.lineTo(X(x),Y(v));}
+    g.stroke();g.setLineDash([]);}
+  g.strokeStyle="#1a73e8";g.lineWidth=2;g.beginPath();
+  for(i=0;i<xs.length;i++){if(i==0)g.moveTo(X(xs[i]),Y(ys[i]));else g.lineTo(X(xs[i]),Y(ys[i]));}
+  g.stroke();
+  g.fillStyle="#1a73e8";g.fillText("— RK4 y(x)",W-R-170,T+14);
+  if(exf){g.fillStyle="#e53935";g.fillText("- - 解析解",W-R-80,T+14);}
+}
+q2load(0);
+bridgeStatus("q2st");
+</script>
+
+<h2>★ 網頁怎麼用 Cygwin64 + Numerical Recipes 計算</h2>
+<ol>
+<li>在 Cygwin64 執行 <code>~/rk4/bridge/start.sh</code>：它先用課程提供的 Numerical Recipes（<code>N_Recipe/rkdumb.f、rk4.f</code>）編譯 Fortran 程式，再編譯並啟動橋接程式 <code>bridge</code>（C 語言，用 Cygwin64 的 gcc 編譯）。</li>
+<li>bridge 只在自己的電腦上（127.0.0.1:8770）等待網頁連線。網頁上方顯示「● 已連線到 Cygwin64」就代表接上了。</li>
+<li>在上面的計算器輸入數字、按「計算」：網頁把數字送給 bridge，bridge 把它們當成鍵盤輸入交給 <code>./rk_ode</code> 執行，再把 Fortran 的輸出原封不動傳回網頁顯示。</li>
+<li>如果 bridge 沒有啟動（例如在別台電腦打開此網頁），計算器會改用網頁版（JavaScript）依相同步驟計算，並標示「計算來源：網頁版」。兩者結果完全相同。</li>
+</ol>
+<p>Cygwin64 執行 start.sh：用 NR 編譯、啟動 bridge，並收到網頁送來的計算要求：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_running.png">
+<p>bridge.c 第 1–45 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_code_1.png">
+<p>bridge.c 第 46–90 行：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_code_2.png">
+<p>bridge.c 第 91–114 行與 start.sh：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/bridge/bridge_code_3.png">
 
 <h2>一、作法與過程</h2>
 <ol>
