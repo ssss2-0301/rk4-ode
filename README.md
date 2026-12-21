@@ -1,4 +1,13 @@
-# 使用 Runge-Kutta 法求解二階、三階、四階常微分方程
+# 期末考作答
+
+| 題號 | 題目 | 內容 |
+|---|---|---|
+| 第 1 題 | 寫 Fortran 程式，使用 gaussj 找出 4x4 矩陣的反矩陣，並做驗算 | [gaussj/](gaussj/) |
+| 第 2 題 | 使用 Runge-Kutta 方法求解二階、三階、四階常微分方程（自行產生題目），並做驗算 | 本頁以下 |
+
+---
+
+# 第 2 題：使用 Runge-Kutta 法求解二階、三階、四階常微分方程
 
 以四階 Runge-Kutta 法 (RK4) 求解自行設計的二階、三階、四階常微分方程，並與解析解比對驗算。
 程式以 C 撰寫，於 Cygwin64 (gcc 14.4.0) 編譯執行。
@@ -92,3 +101,17 @@ RK4 理論上為四階方法，步長減半時誤差應約縮為 1/16。下表�
 gcc -O2 -Wall -o rk4_ode rk4_ode.c -lm
 ./rk4_ode
 ```
+
+## 八、Cygwin64 截圖
+
+程式碼第 1–60 行：
+
+![code part 1](screenshot_1_code_part1.png)
+
+程式碼第 61–118 行：
+
+![code part 2](screenshot_2_code_part2.png)
+
+編譯與執行結果：
+
+![compile and run](screenshot_3_compile_run.png)
