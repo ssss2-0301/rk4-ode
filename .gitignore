@@ -1,6 +1,4 @@
-rk4_ode.exe
-rk4_ode
-gaussj/gaussj_inverse.exe
-gaussj/gaussj_inverse
+*.exe
+*.mod
 shot.ps1
-site_embed.html
+site_*.html

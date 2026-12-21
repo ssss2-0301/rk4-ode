@@ -1,0 +1,8 @@
+4            order n
+4 0 5 0      c0 c1 c2 c3  : y'''' + 5y'' + 4y = 4x^2 + 10
+10 0 4       p0 p1 p2
+0 0          q r
+0 0 0        s w t
+1 2 1 -8     y(0) y'(0) y''(0) y'''(0)
+0 2 0.1      x0 xend h
+3            exact solution id
