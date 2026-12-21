@@ -8,7 +8,9 @@
 | 檔案 | 說明 |
 |---|---|
 | [gaussj_main.f](gaussj_main.f) | 主程式（讀題目、呼叫 gaussj、驗算） |
-| [matrix.txt](matrix.txt) | 題目輸入檔（第一行 n，接著 n 列矩陣） |
+| [matrix.txt](matrix.txt) | 題目輸入檔範例（第一行 n，接著 n 列矩陣） |
+| [input1.txt](input1.txt)、[input2.txt](input2.txt)、[input3.txt](input3.txt) | 三個代入範例的輸入值 |
+| [../feed.sh](../feed.sh) | 逐行送出輸入值的小工具（截圖用） |
 | [result.txt](result.txt) | Cygwin64 執行結果 |
 
 ## 一、方法：Gauss-Jordan 消去法 (全主元)
@@ -61,7 +63,36 @@ A⁻¹ = (1/1654) × |  416    46    16  -180 |
 
 誤差都在雙精度浮點數的捨入誤差等級 (≈10⁻¹⁶)，驗算成立。
 
-## 五、Cygwin64 截圖
+## 五、用不同的矩陣代入（Cygwin64 執行畫面）
+
+程式執行後會依序問「矩陣大小 n」與「矩陣的每一列」，輸入的數值會出現在每個提示下面。
+截圖中用 `feed.sh` 逐行送出輸入值（效果和用鍵盤打一樣）；自己用時直接執行 `./gaussj_main` 打字輸入即可。
+
+| 範例 | 輸入的矩陣 | gaussj 求得的 A⁻¹ | 驗算最大誤差 |
+|---|---|---|---|
+| 1 | 本題 4x4 矩陣 | 見第三節 | ≤ 1.8×10⁻¹⁵ |
+| 2 | 4x4 三對角 [[2,1,0,0],[1,2,1,0],[0,1,2,1],[0,0,1,2]] | (1/5)·[[4,−3,2,−1],[−3,6,−4,2],[2,−4,6,−3],[−1,2,−3,4]] | ≤ 4.4×10⁻¹⁶ |
+| 3 | 3x3 [[1,2,3],[0,1,4],[5,6,0]] | [[−24,18,5],[20,−15,−4],[−5,4,1]] | ≤ 4.3×10⁻¹⁴ |
+
+範例 2、3 的反矩陣另以 numpy 驗證，結果一致。
+
+範例 1（本題 4x4 矩陣）：
+
+![](q1_input1.png)
+
+範例 2（4x4 三對角矩陣）：
+
+![](q1_input2.png)
+
+範例 3（3x3 矩陣）：
+
+![](q1_input3.png)
+
+## 六、程式碼與編譯（Cygwin64 截圖）
+
+編譯：連結課程提供的 `N_Recipe/gaussj.f`
+
+![](q1_compile.png)
 
 程式碼第 1–43 行：
 
@@ -75,16 +106,12 @@ A⁻¹ = (1/1654) × |  416    46    16  -180 |
 
 ![](q1_code_3.png)
 
-編譯、題目輸入檔與執行結果：
-
-![](q1_run.png)
-
-## 六、執行方式 (Cygwin64)
+## 七、執行方式 (Cygwin64)
 
 ```bash
 gfortran -fdefault-real-8 -std=legacy -o gaussj_main gaussj_main.f ../N_Recipe/gaussj.f
-./gaussj_main < matrix.txt
+./gaussj_main
 ```
 
-換題目時，改 `matrix.txt` 或直接執行 `./gaussj_main` 從鍵盤輸入。
+執行後依提示輸入 n 與矩陣（也可以 `./gaussj_main < matrix.txt` 從檔案讀入）。
 `-fdefault-real-8` 讓所有 REAL（含 NR 副程式）以雙精度計算，程式碼不用改；`-std=legacy` 允許 NR 裡的 `pause` 敘述。

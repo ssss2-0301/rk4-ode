@@ -51,16 +51,37 @@ y(x+h) = y + h/6 (k1 + 2k2 + 2k3 + k4)</pre>
 <li><b>Richardson 誤差估計</b> ≈ 實際誤差，兩種驗算一致。</li>
 </ol>
 
-<h2>四、Cygwin64 截圖</h2>
+<h2>四、用不同的題目代入（Cygwin64 執行畫面）</h2>
+<p>程式執行後會依序問：階數 n、係數 c(0)…c(n−1)、f(x) 的 p0 p1 p2、q r、s w t、初始值、x 的起點與終點、步數、解析解代號。輸入的數值會出現在每個提示下面。截圖中用 feed.sh 逐行送出輸入值（效果和用鍵盤打一樣）；自己用時直接執行 <code>./rk_ode</code> 打字輸入即可。</p>
+<table>
+<tr><th>範例</th><th>題目</th><th>區間、步長</th><th>驗算</th></tr>
+<tr><td>1</td><td>y″ + 3y′ + 2y = 6eˣ<br>y(0)=3, y′(0)=0</td><td>[0,2], h=0.1</td><td>與解析解誤差 3.57×10⁻⁵，比值 16.7</td></tr>
+<tr><td>2</td><td>y‴ + 4y′ = 8x<br>y(0)=1, y′(0)=2, y″(0)=−2</td><td>[0,2], h=0.1</td><td>與解析解誤差 5.08×10⁻⁵，比值 16.5</td></tr>
+<tr><td>3</td><td>y⁽⁴⁾ + 5y″ + 4y = 4x² + 10<br>y(0)=1, y′(0)=2, y″(0)=1, y‴(0)=−8</td><td>[0,2], h=0.1</td><td>與解析解誤差 4.95×10⁻⁵，比值 16.4</td></tr>
+<tr><td>4（新）</td><td>y″ + 2y′ + 5y = 10 cos x<br>y(0)=1, y′(0)=0</td><td>[0,3], h=0.1</td><td>比值 16.4；與高精度解 y(3) = −1.8727577703 相差 2.5×10⁻⁵</td></tr>
+<tr><td>5（新）</td><td>y‴ + 3y″ + 3y′ + y = 27e²ˣ<br>y(0)=1, y′(0)=2, y″(0)=4</td><td>[0,1], h=0.05</td><td>比值 16.4；解析解 e²ˣ，y(1) = 7.3890560989，相差 7.5×10⁻⁶</td></tr>
+<tr><td>6（新）</td><td>y⁽⁴⁾ + 4y = 5 sin x<br>y(0)=0, y′(0)=1, y″(0)=0, y‴(0)=−1</td><td>[0,3], h=0.1</td><td>比值 16.0；解析解 sin x，y(3) = 0.1411200081，相差 1.5×10⁻⁶</td></tr>
+</table>
+<p>範例 4–6 沒有給程式解析解（代號填 0），程式用步長減半驗算；另外用 Python (scipy, 誤差 10⁻¹²) 求高精度解比對，結果一致。</p>
+<p>範例 1（二階）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input1.png">
+<p>範例 2（三階）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input2.png">
+<p>範例 3（四階）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input3.png">
+<p>範例 4（新，二階）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input4.png">
+<p>範例 5（新，三階）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input5.png">
+<p>範例 6（新，四階）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_input6.png">
+
+<h2>五、程式碼與編譯（Cygwin64 截圖）</h2>
+<p>編譯：連結課程提供的 N_Recipe/rkdumb.f、N_Recipe/rk4.f</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_compile.png">
 <p>程式碼第 1–48 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_1.png">
 <p>程式碼第 49–96 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_2.png">
 <p>程式碼第 97–144 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_code_3.png">
-<p>二階題（含編譯）：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_run_order2.png">
-<p>三階題：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_run_order3.png">
-<p>四階題：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q2/q2_run_order4.png">

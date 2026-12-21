@@ -1,5 +1,5 @@
 <style>
-body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;color:#222;margin:0;padding:8px}
+body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;color:#222;padding:8px;max-width:900px;margin:0 auto}
 h2{border-left:5px solid #1a73e8;padding-left:10px;margin-top:28px}
 table{border-collapse:collapse;margin:8px 0;font-size:14px}
 th,td{border:1px solid #ccc;padding:4px 8px;text-align:center}
@@ -50,12 +50,28 @@ img{max-width:100%;border:1px solid #ccc;margin:6px 0 16px}
 </table>
 <p>誤差都在雙精度浮點數的捨入誤差等級 (≈10⁻¹⁶)，驗算成立。</p>
 
-<h2>五、Cygwin64 截圖</h2>
+<h2>五、用不同的矩陣代入（Cygwin64 執行畫面）</h2>
+<p>程式執行後會依序問「矩陣大小 n」與「矩陣的每一列」，輸入的數值會出現在每個提示下面。截圖中用 feed.sh 逐行送出輸入值（效果和用鍵盤打一樣）；自己用時直接執行 <code>./gaussj_main</code> 打字輸入即可。</p>
+<table>
+<tr><th>範例</th><th>輸入的矩陣</th><th>gaussj 求得的 A⁻¹</th><th>驗算最大誤差</th></tr>
+<tr><td>1</td><td>本題 4x4 矩陣</td><td>見第三節</td><td>≤ 1.8×10⁻¹⁵</td></tr>
+<tr><td>2</td><td>4x4 三對角<br>[[2,1,0,0],[1,2,1,0],[0,1,2,1],[0,0,1,2]]</td><td>(1/5)·[[4,−3,2,−1],[−3,6,−4,2],<br>[2,−4,6,−3],[−1,2,−3,4]]</td><td>≤ 4.4×10⁻¹⁶</td></tr>
+<tr><td>3</td><td>3x3<br>[[1,2,3],[0,1,4],[5,6,0]]</td><td>[[−24,18,5],[20,−15,−4],[−5,4,1]]</td><td>≤ 4.3×10⁻¹⁴</td></tr>
+</table>
+<p>範例 2、3 的反矩陣另以 numpy 驗證，結果一致。</p>
+<p>範例 1（本題 4x4 矩陣）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_input1.png">
+<p>範例 2（4x4 三對角矩陣）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_input2.png">
+<p>範例 3（3x3 矩陣）：</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_input3.png">
+
+<h2>六、程式碼與編譯（Cygwin64 截圖）</h2>
+<p>編譯：連結課程提供的 N_Recipe/gaussj.f</p>
+<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_compile.png">
 <p>程式碼第 1–43 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_1.png">
 <p>程式碼第 44–86 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_2.png">
 <p>程式碼第 87–127 行：</p>
 <img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_code_3.png">
-<p>編譯、題目輸入檔與執行結果：</p>
-<img src="https://raw.githubusercontent.com/ssss2-0301/rk4-ode/main/q1/q1_run.png">
